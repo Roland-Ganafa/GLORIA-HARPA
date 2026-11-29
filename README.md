@@ -25,7 +25,9 @@ Local settings live in `apps/web/.env.development.local` (see `.env.example`). `
 2. `npm run db:deploy` against the production DB, then `npm run db:seed` with `SEED_DEMO_DATA=false`.
    ⚠️ The existing Neon database has the old scaffold schema; migrating replaces those tables. Back it up first.
 3. `npm run build` needs the database reachable (catalogue pages are pre-rendered, revalidated every 60 s).
-   `next build` reads `.env` / `.env.local`, **not** `.env.development.local` — locally those still point at the old Neon DB, so build against the local one with `DATABASE_URL=postgresql://postgres:postgres@localhost:5433/gloria_harpa npm run build`.
+   Locally, `next build` reads `apps/web/.env.production.local` (git-ignored, holds the Neon URL) — **not** `.env.development.local` — so a local build reads production data. To build against the local DB instead: `DATABASE_URL=postgresql://postgres:postgres@localhost:5433/gloria_harpa npm run build`.
+   Migrations need Neon's **direct** host (without `-pooler`); the app itself uses the pooled one.
+   `db:seed` only falls back to `.env.development.local` when no `DATABASE_URL` is given, so a production seed never inherits demo stock or the dev admin password.
 
 ## What's where
 - `apps/web/app/(store)` — home, quiz, shop, collections, product, gifts, bag, checkout, tracking, info pages, waitlist, resellers

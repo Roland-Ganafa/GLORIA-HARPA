@@ -15,7 +15,9 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const envFile = path.join(root, 'apps/web/.env.development.local')
-if (existsSync(envFile)) {
+// Only fall back to the local dev settings when no database was given explicitly.
+// Otherwise a production seed could inherit SEED_DEMO_DATA=true or the dev admin password.
+if (!process.env.DATABASE_URL && existsSync(envFile)) {
   for (const line of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$/)
     if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2]
