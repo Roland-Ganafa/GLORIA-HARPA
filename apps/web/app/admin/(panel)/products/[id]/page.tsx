@@ -10,6 +10,8 @@ import { ProductForm } from '@/components/admin/ProductForm'
 import { VariantForm } from '@/components/admin/VariantForm'
 import { ActionForm, Submit } from '@/components/admin/ActionForm'
 import { BottleArt } from '@/components/store/BottleArt'
+import { MonogramArt } from '@/components/store/MonogramArt'
+import { isScentProduct } from '@/lib/catalog'
 import { deleteImageAction, saveVariantAction, updateProductAction, uploadImageAction } from '../../../actions'
 
 export const metadata = { title: 'Edit product' }
@@ -34,7 +36,7 @@ export default async function EditProductPage({ params, searchParams }: { params
         description={<span className="inline-flex items-center gap-2">Status: <ProductStatusPill status={product.status} /></span>}
         actions={product.status !== 'DRAFT' ? <ButtonLink href={`/products/${product.slug}`} external variant="secondary" size="sm">View in shop</ButtonLink> : undefined}
       />
-      {searchParams.created && <Alert tone="success" className="mb-4">Product created as a draft. Add its sizes and photos below.</Alert>}
+      {searchParams.created && <Alert tone="success" className="mb-4">Product created{product.status === 'DRAFT' ? ' as a draft' : ''}. Add its sizes and photos below.</Alert>}
 
       <div className="space-y-8">
         <section aria-labelledby="sizes-title">
@@ -72,8 +74,10 @@ export default async function EditProductPage({ params, searchParams }: { params
               </ul>
             ) : (
               <div className="mb-4 flex items-center gap-4 rounded-2xl bg-softblush p-4">
-                <BottleArt size="sm" />
-                <p className="text-sm">No photos yet. The shop shows a bottle illustration, labelled as an illustration, until you add real photos (3–5 recommended).</p>
+                {isScentProduct(product) ? <BottleArt size="sm" /> : <MonogramArt size="sm" />}
+                <p className="text-sm">
+                  No photos yet. The shop shows {isScentProduct(product) ? 'a bottle illustration' : 'the GH monogram'}, labelled as an illustration, until you add real photos (3–5 recommended).
+                </p>
               </div>
             )}
             <ActionForm action={uploadImageAction} encType="multipart/form-data" resetOnSuccess className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -84,7 +88,7 @@ export default async function EditProductPage({ params, searchParams }: { params
               </div>
               <div>
                 <label htmlFor="alt" className="field-label">Describe the photo</label>
-                <input id="alt" name="alt" required maxLength={160} placeholder={`${product.name} bottle on a blush background`} className="field-input" />
+                <input id="alt" name="alt" required maxLength={160} placeholder={`${product.name} on a blush background`} className="field-input" />
               </div>
               <Submit>Upload</Submit>
             </ActionForm>

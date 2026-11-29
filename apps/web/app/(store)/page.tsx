@@ -6,6 +6,7 @@ import { waLink, waMessages } from '@/lib/whatsapp'
 import { Badge, ButtonLink, SectionHeading } from '@/components/ui/primitives'
 import { IconArrowRight, IconPhone, IconShield, IconTruck, IconWhatsApp } from '@/components/ui/icons'
 import { BottleArt } from '@/components/store/BottleArt'
+import { YoPlugLogo } from '@/components/ui/YoPlugLogo'
 import { ProductCard } from '@/components/store/ProductCard'
 import { ScentGrid, type VibeChip } from '@/components/store/ScentGrid'
 
@@ -64,7 +65,11 @@ export default async function HomePage() {
         {/* 3 · Collections with starting prices */}
         <section aria-labelledby="collections-title">
           <SectionHeading id="collections-title" title="Shop by collection" />
-          <ul className={`grid gap-3 ${collections.length === 4 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'}`}>
+          <ul
+            className={`grid gap-3 ${
+              collections.length <= 3 ? 'md:grid-cols-3' : collections.length === 4 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-2 lg:grid-cols-3'
+            }`}
+          >
             {collections.map((c) => (
               <li key={c.slug}>
                 <Link
@@ -154,7 +159,7 @@ export default async function HomePage() {
             <IconWhatsApp size={20} /> Order on WhatsApp
           </ButtonLink>
           <p className="mt-5 flex items-center justify-center gap-2 text-sm text-muted">
-            Also find us on <Badge tone="blush">Yo Plug</Badge>
+            Also find us on <YoPlugLogo height={30} />
           </p>
         </section>
       </div>

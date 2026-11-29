@@ -140,6 +140,55 @@ export const createProductAction = adminAction('products.manage', async (user, f
   redirect(`/admin/products/${p.id}?created=1`)
 })
 
+// ───────────────────────── Collections ─────────────────────────
+
+/** "Hand Bags & Purses" -> "hand-bags-purses" */
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/&/g, ' ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+}
+
+export const saveCollectionAction = adminAction('products.manage', async (user, fd) => {
+  const id = optStr(fd, 'id')
+  const name = str(fd, 'name')
+  if (name.length < 2 || name.length > 40) throw new AppError('NAME', 'Give the collection a name (2–40 characters).')
+  const slug = str(fd, 'slug') || slugify(name)
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 2) {
+    throw new AppError('SLUG', 'Web address: lowercase letters, numbers and dashes only (e.g. handbags).')
+  }
+  const clash = await db.collection.findUnique({ where: { slug } })
+  if (clash && clash.id !== id) throw new AppError('SLUG_TAKEN', `"${slug}" is already used by the ${clash.name} collection.`)
+  const isActive = bool(fd, 'isActive')
+  if (id && !isActive) {
+    const onSale = await db.product.count({ where: { collectionId: id, status: { in: ['LIVE', 'COMING_SOON'] } } })
+    if (onSale) throw new AppError('HAS_PRODUCTS', `Move or set to Draft the ${onSale} product${onSale > 1 ? 's' : ''} in this collection before hiding it.`)
+  }
+  const data = {
+    name,
+    slug,
+    eyebrow: optStr(fd, 'eyebrow'),
+    tagline: optStr(fd, 'tagline'),
+    description: optStr(fd, 'description'),
+    sortOrder: int(fd, 'sortOrder', 0),
+    isActive,
+  }
+  if (id) {
+    await db.collection.update({ where: { id }, data })
+    await audit(user.id, 'collection.update', 'collection', id, { name, slug, isActive })
+  } else {
+    const c = await db.collection.create({ data })
+    await audit(user.id, 'collection.create', 'collection', c.id, { name, slug })
+  }
+  refreshStore()
+  return { message: id ? 'Collection saved.' : `Collection "${name}" created. Add products to it from Products → Add product.` }
+})
+
 export const updateProductAction = adminAction('products.manage', async (user, fd) => {
   const id = str(fd, 'id')
   const data = productData(fd)

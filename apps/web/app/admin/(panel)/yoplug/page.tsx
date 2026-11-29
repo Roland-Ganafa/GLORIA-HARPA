@@ -6,6 +6,7 @@ import { dateTime } from '@/lib/format'
 import { yoPlugMissingRequirements } from '@/lib/yoplug/sync'
 import { channelLabel } from '@/lib/labels'
 import { Alert } from '@/components/ui/primitives'
+import { YoPlugLogo } from '@/components/ui/YoPlugLogo'
 import { ActionForm, Submit } from '@/components/admin/ActionForm'
 import { GenericPill, PageHeader, Panel, Stat, Table, Unavailable, td, th } from '@/components/admin/ui'
 import { yoPlugSyncAction } from '../../actions'
@@ -35,6 +36,7 @@ export default async function YoPlugPage() {
 
   return (
     <>
+      <YoPlugLogo height={40} className="mb-2" />
       <PageHeader
         title="Yo Plug sync"
         description="Your dashboard is the single source of truth for products, prices and stock. Yo Plug helps people find you; your site closes the sale."

@@ -8,6 +8,7 @@ import { ugx } from '@/lib/format'
 import { familyLabel, strengthLabel, strengthLevel } from '@/lib/labels'
 import { getWhatsAppNumber } from '@/lib/settings'
 import { Gallery } from '@/components/store/Gallery'
+import { YoPlugLogo } from '@/components/ui/YoPlugLogo'
 import { ProductBuy, type BuyVariant } from '@/components/store/ProductBuy'
 import { Badge, Eyebrow, Tag } from '@/components/ui/primitives'
 import { IconArrowRight, IconChevronLeft, IconPhone, IconShield, IconTruck } from '@/components/ui/icons'
@@ -206,7 +207,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
 
               {product.yoPlugListed && (
                 <p className="mt-5 flex items-center justify-center gap-2 text-sm text-muted">
-                  Also listed on <Badge tone="blush">Yo Plug</Badge>
+                  Also listed on <YoPlugLogo height={26} />
                 </p>
               )}
             </ProductBuy>

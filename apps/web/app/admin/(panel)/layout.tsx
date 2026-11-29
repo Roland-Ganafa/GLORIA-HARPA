@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin', label: 'Dashboard', icon: 'dashboard', perm: 'dashboard.view' },
     { href: '/admin/orders', label: 'Orders', icon: 'orders', perm: 'orders.view', badge: pending },
     { href: '/admin/products', label: 'Products', icon: 'products', perm: 'products.view' },
+    { href: '/admin/collections', label: 'Collections', icon: 'collections', perm: 'products.manage' },
     { href: '/admin/stock', label: 'Stock', icon: 'stock', perm: 'stock.view' },
     { href: '/admin/customers', label: 'Customers', icon: 'customers', perm: 'customers.view' },
     { href: '/admin/resellers', label: 'Resellers', icon: 'resellers', perm: 'resellers.manage', badge: applications },

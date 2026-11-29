@@ -23,6 +23,7 @@ const ICONS = {
   dashboard: IconChart,
   orders: IconList,
   products: IconBag,
+  collections: IconStore,
   stock: IconPackage,
   customers: IconUsers,
   resellers: IconStore,
