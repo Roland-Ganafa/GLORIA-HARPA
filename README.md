@@ -20,6 +20,7 @@ npm test                  # 76 unit + integration tests (spins up its own throwa
 Local settings live in `apps/web/.env.development.local` (see `.env.example`). `scripts/prisma.mjs` refuses destructive commands against a non-local database.
 
 ## Deploy (e.g. Vercel + Neon)
+0. Vercel project: Root Directory `apps/web`, preset Next.js, **no** overrides for build / output / install (the app's `npm run build` runs `prisma generate` first).
 1. Set the env vars from `.env.example` (real `AUTH_SECRET`, `APP_URL=https://gloriaharpa.store`, Cloudinary, **no** `PAYMENT_PROVIDER=mock`).
 2. `npm run db:deploy` against the production DB, then `npm run db:seed` with `SEED_DEMO_DATA=false`.
    ⚠️ The existing Neon database has the old scaffold schema; migrating replaces those tables. Back it up first.
