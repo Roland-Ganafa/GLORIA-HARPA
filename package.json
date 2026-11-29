@@ -1,0 +1,34 @@
+{
+  "name": "gloria-harpa",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Gloria Harpa — mobile-first perfume shop, admin dashboard and integrations (gloriaharpa.store)",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "lint": "turbo run lint",
+    "type-check": "turbo run type-check",
+    "test": "npm run test -w @gloria-harpa/web",
+    "db:local": "node scripts/dev-db.mjs",
+    "db:generate": "node scripts/prisma.mjs generate",
+    "db:migrate": "node scripts/prisma.mjs migrate dev",
+    "db:deploy": "node scripts/prisma.mjs migrate deploy",
+    "db:reset": "node scripts/prisma.mjs migrate reset --force",
+    "db:studio": "node scripts/prisma.mjs studio",
+    "db:seed": "node scripts/seed.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.54.0",
+    "prettier": "^3.1.0",
+    "turbo": "^1.10.16",
+    "typescript": "^5.3.2"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

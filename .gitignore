@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+yarn.lock
+pnpm-lock.yaml
+
+# Production
+.next/
+dist/
+build/
+*.tgz
+
+# Testing
+coverage/
+.nyc_output/
+
+# Misc
+.DS_Store
+*.pem
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Debug
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Env files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vercel
+.vercel
+
+# Database
+prisma/dev.db
+prisma/dev.db-journal
+public/uploads/
+.pgdata*/
+
+# Build caches
+.turbo/
+*.tsbuildinfo
+
+# Claude Code local settings (may hold credentials)
+.claude/settings.local.json
+**/.claude/settings.local.json

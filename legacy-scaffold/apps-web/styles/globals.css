@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography utilities */
+.font-display {
+  @apply text-brown-900;
+}
+
+.text-hero {
+  @apply font-display text-6xl md:text-7xl font-light tracking-tight;
+}
+
+.text-section-title {
+  @apply font-display text-4xl md:text-5xl font-light;
+}
+
+.text-card-title {
+  @apply font-display text-xl md:text-2xl font-medium;
+}
+
+.text-body {
+  @apply font-body text-base md:text-lg leading-relaxed text-brown-800;
+}
+
+/* Button utilities */
+.btn {
+  @apply inline-block px-8 py-3 font-body text-sm font-medium transition-all duration-300;
+}
+
+.btn-primary {
+  @apply btn bg-gold-500 text-cream-50 hover:bg-gold-600 hover:shadow-lg;
+}
+
+.btn-secondary {
+  @apply btn border-2 border-brown-900 text-brown-900 hover:bg-brown-50;
+}
+
+.btn-ghost {
+  @apply btn text-brown-900 hover:text-gold-500 border-b-2 border-transparent hover:border-gold-500;
+}
+
+/* Card utilities */
+.card {
+  @apply bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300;
+}
+
+.card-image {
+  @apply relative overflow-hidden bg-cream-200;
+}
+
+/* Section spacing */
+.section-padding {
+  @apply px-4 md:px-6 lg:px-8 py-16 md:py-24 lg:py-32;
+}
+
+.container-max {
+  @apply max-w-7xl mx-auto;
+}
+
+/* Luxury accents */
+.accent-line {
+  @apply h-1 w-12 bg-gradient-to-r from-gold-400 to-gold-600;
+}
+
+.text-accent {
+  @apply text-gold-500 font-semibold;
+}
+
+/* Hover effects */
+.hover-lift {
+  @apply transition-transform duration-300 hover:scale-105 hover:-translate-y-1;
+}
+
+/* Responsive images */
+.image-responsive {
+  @apply w-full h-auto object-cover;
+}
+
+/* Smooth scrolling for anchor links */
+a[href^="#"] {
+  scroll-behavior: smooth;
+}
+
+/* Sticky header */
+.sticky-header {
+  @apply sticky top-0 z-40 bg-white bg-opacity-95 backdrop-blur-sm shadow-sm;
+}

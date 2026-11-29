@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Merchant {
+  id                  String   @id @default(cuid())
+  name                String
+  slug                String   @unique
+  description         String?
+  logo                String?
+  phone               String?
+  whatsapp            String?
+  email               String
+  location            String?
+  website             String?
+  lowStockThreshold   Int      @default(2)
+
+  users               User[]
+  categories          Category[]
+  products            Product[]
+  orders              Order[]
+  plugIntegration     PlugIntegration?
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  merchantId          String
+  email               String
+  passwordHash        String
+  name                String
+  role                String   @default("admin") // admin | staff
+  isActive            Boolean  @default(true)
+
+  merchant            Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([merchantId, email])
+}
+
+model Category {
+  id                  String   @id @default(cuid())
+  merchantId          String
+  name                String
+  slug                String
+  description         String?
+  image               String?
+  sortOrder           Int      @default(0)
+
+  merchant            Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  products            Product[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([merchantId, slug])
+}
+
+model Product {
+  id                  String   @id @default(cuid())
+  merchantId          String
+  categoryId          String
+  name                String
+  slug                String
+  description         String?
+  price               Int      // Stored in cents (UGX)
+  quantity            Int      @default(0)
+  sku                 String
+  color               String?
+  size                String?
+  published           Boolean  @default(false)
+  availableOnPlug     Boolean  @default(false)
+
+  merchant            Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  category            Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  images              ProductImage[]
+  orders              Order[]
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([merchantId, sku])
+  @@index([merchantId])
+  @@index([categoryId])
+}
+
+model ProductImage {
+  id                  String   @id @default(cuid())
+  productId           String
+  cloudinaryUrl       String
+  altText             String?
+  sortOrder           Int      @default(0)
+
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt           DateTime @default(now())
+}
+
+model Order {
+  id                  String   @id @default(cuid())
+  merchantId          String
+  productId           String?
+  customerName        String
+  customerEmail       String
+  customerPhone       String
+  quantity            Int      @default(1)
+  totalPrice          Int?     // In cents, if known
+  status              String   @default("enquiry") // enquiry | pending | completed | cancelled
+  notes               String?
+
+  merchant            Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  product             Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([merchantId])
+  @@index([status])
+}
+
+model PlugIntegration {
+  id                  String   @id @default(cuid())
+  merchantId          String   @unique
+  status              String   @default("disconnected") // connected | disconnected
+  apiKeyHash          String   @unique
+  lastSyncAt          DateTime?
+  productsVisibleCount Int     @default(0)
+  categoriesVisibleCount Int   @default(0)
+
+  merchant            Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}

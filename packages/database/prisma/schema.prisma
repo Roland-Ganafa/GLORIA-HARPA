@@ -1,0 +1,582 @@
+// Gloria Harpa — commerce schema
+// All money values are integer UGX (no decimals, no floats).
+// Nullable money fields mean "not entered yet" and are never treated as zero.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  OWNER // everything, including settings, payments, users
+  MANAGER // products, costs, stock, orders, customers, resellers
+  STAFF // orders, stock counts, WhatsApp order logging (no costs/margins)
+}
+
+enum ProductStatus {
+  DRAFT
+  COMING_SOON
+  LIVE
+}
+
+enum ScentFamily {
+  SWEET
+  FRESH
+  FLORAL
+  WARM_SPICY
+}
+
+enum Strength {
+  SOFT
+  BALANCED
+  BOLD
+}
+
+enum VariantKind {
+  MINI
+  FULL
+  GIFT_BOX
+  BODY_MIST
+  OTHER
+}
+
+enum StockReason {
+  RESTOCK
+  SALE
+  ADJUSTMENT
+  RETURN
+  CANCELLATION
+}
+
+enum SalesChannel {
+  WEBSITE
+  WHATSAPP
+  YO_PLUG
+}
+
+enum OrderStatus {
+  PENDING // received, awaiting payment or delivery quote
+  CONFIRMED
+  PACKED
+  ON_THE_WAY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  MTN_MOMO
+  AIRTEL_MONEY
+  CASH_ON_DELIVERY
+  CARD
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum QuizOccasion {
+  WORK
+  EVERYDAY
+  DATE_NIGHT
+  GIFT
+}
+
+enum QuizBudget {
+  UNDER_50K
+  FROM_70K_TO_90K
+  FROM_120K
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum BulkOrderStatus {
+  NEW
+  IN_PROGRESS
+  FULFILLED
+  CANCELLED
+}
+
+enum NotificationChannel {
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+enum NotificationStatus {
+  QUEUED
+  NOT_CONFIGURED // no provider connected — nothing was sent
+  LOGGED // dev log provider — nothing was sent
+  SENT // accepted by provider (not a delivery receipt)
+  FAILED
+}
+
+enum IntegrationStatus {
+  NOT_CONFIGURED
+  CONNECTED
+  ERROR
+}
+
+enum YoPlugSyncState {
+  NOT_SYNCED
+  READY
+  NEEDS_ATTENTION
+  SYNCED
+  ERROR
+}
+
+// ───────────────────────────── Staff & access ─────────────────────────────
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String
+  passwordHash   String
+  role           Role      @default(STAFF)
+  isActive       Boolean   @default(true)
+  sessionVersion Int       @default(1) // bump to sign out everywhere
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  statusEvents   OrderStatusEvent[]
+  stockMovements StockMovement[]
+  auditLogs      AuditLog[]
+  communications Communication[]
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String // e.g. product.update, order.status
+  entity    String
+  entityId  String?
+  details   Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+// ───────────────────────────── Catalogue ─────────────────────────────
+
+model Collection {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  eyebrow     String? // e.g. "For the boss lady"
+  tagline     String? // e.g. "Oud, musk and spice for big days"
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  name             String
+  collectionId     String
+  status           ProductStatus @default(DRAFT)
+  featured         Boolean       @default(false)
+  badge            String? // e.g. "Boss pick"
+  description      String?
+  moodLine         String? // italic serif line: how it makes you feel
+  scentFamily      ScentFamily?
+  scentFamilyLabel String? // display label, e.g. "Floral + musk"
+  quizFamilies     ScentFamily[] // quiz answers this scent is a match for
+  notes            String? // full notes — only once confirmed after sample testing
+  notesConfirmed   Boolean       @default(false)
+  strength         Strength?
+  madeFor          String?
+  occasionTags     String[]
+  vibeTags         String[]
+  videoUrl         String?
+  videoCaptionsUrl String?
+  videoPosterUrl   String?
+  sortOrder        Int           @default(0)
+
+  // Yo Plug
+  yoPlugListed    Boolean         @default(true)
+  yoPlugState     YoPlugSyncState @default(NOT_SYNCED)
+  yoPlugSyncedAt  DateTime?
+  yoPlugIssues    String[]
+  yoPlugRemoteId  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  collection Collection       @relation(fields: [collectionId], references: [id])
+  variants   ProductVariant[]
+  images     ProductImage[]
+  quizMatches QuizResponse[]
+
+  @@index([status])
+  @@index([collectionId])
+}
+
+model ProductVariant {
+  id                String      @id @default(cuid())
+  productId         String
+  sku               String      @unique
+  kind              VariantKind @default(FULL)
+  label             String // "Mini 15 ml", "Full bottle"
+  sizeMl            Int? // null until the bottle size is confirmed
+  sizeConfirmed     Boolean     @default(false)
+  priceUgx          Int? // null = not priced yet (cannot be sold)
+  priceConfirmed    Boolean     @default(false)
+  priceNote         String? // e.g. "Plan range 120k–150k"
+  wholesalePriceUgx Int? // only visible to approved resellers and staff with cost access
+  costUgx           Int? // product cost; null = missing (not zero)
+  packagingCostUgx  Int? // packaging cost; null = missing (not zero)
+  stockQty          Int         @default(0)
+  reorderLevel      Int         @default(3)
+  isActive          Boolean     @default(true)
+  sortOrder         Int         @default(0)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  stockMovements StockMovement[]
+  orderItems     OrderItem[]
+
+  @@index([productId])
+}
+
+model ProductImage {
+  id            String   @id @default(cuid())
+  productId     String
+  url           String
+  width         Int?
+  height        Int?
+  alt           String
+  sortOrder     Int      @default(0)
+  isPlaceholder Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model StockMovement {
+  id        String      @id @default(cuid())
+  variantId String
+  delta     Int
+  reason    StockReason
+  balance   Int // stock after this movement
+  note      String?
+  orderId   String?
+  userId    String?
+  createdAt DateTime    @default(now())
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  order   Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  user    User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt])
+}
+
+// ───────────────────────────── Customers & orders ─────────────────────────────
+
+model Customer {
+  id        String   @id @default(cuid())
+  phone     String   @unique // normalised +256XXXXXXXXX
+  name      String
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders         Order[]
+  communications Communication[]
+}
+
+model DeliveryZone {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  name                 String
+  description          String? // "Same or next day"
+  areas                String? // "Wakiso, Entebbe, Mukono"
+  feeUgx               Int? // null = courier quote, confirmed separately
+  feeConfirmed         Boolean  @default(false)
+  etaText              String?
+  allowsCashOnDelivery Boolean  @default(false)
+  isActive             Boolean  @default(true)
+  sortOrder            Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  orders Order[]
+}
+
+model PaymentMethodConfig {
+  method      PaymentMethod @id
+  label       String
+  description String?
+  enabled     Boolean       @default(true)
+  sortOrder   Int           @default(0)
+  updatedAt   DateTime      @updatedAt
+}
+
+model Order {
+  id                 String        @id @default(cuid())
+  number             Int           @unique @default(autoincrement())
+  reference          String        @unique // GH-0001
+  trackingToken      String        @unique // unguessable, used in tracking links
+  idempotencyKey     String?       @unique
+  channel            SalesChannel  @default(WEBSITE)
+  status             OrderStatus   @default(PENDING)
+  customerId         String
+  customerName       String
+  customerPhone      String
+  deliveryZoneId     String?
+  deliveryZoneName   String
+  deliveryArea       String // area or landmark
+  deliveryFeeUgx     Int? // null while a courier quote is pending
+  deliveryFeePending Boolean       @default(false)
+  subtotalUgx        Int
+  totalUgx           Int // subtotal + known delivery fee
+  paymentMethod      PaymentMethod
+  paymentStatus      PaymentStatus @default(UNPAID)
+  riderName          String?
+  riderPhone         String?
+  notes              String?
+  createdById        String? // staff user for manually logged orders
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  customer       Customer           @relation(fields: [customerId], references: [id])
+  deliveryZone   DeliveryZone?      @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  items          OrderItem[]
+  statusEvents   OrderStatusEvent[]
+  payments       Payment[]
+  stockMovements StockMovement[]
+  notifications  Notification[]
+  communications Communication[]
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([channel])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id              String  @id @default(cuid())
+  orderId         String
+  variantId       String
+  productName     String
+  variantLabel    String
+  unitPriceUgx    Int
+  quantity        Int
+  lineTotalUgx    Int
+  unitCostUgx     Int? // cost + packaging snapshot at sale time (null if unknown)
+  giftSelection   Json? // for gift boxes: [{variantId, productName}]
+  giftNote        String?
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+  @@index([variantId])
+}
+
+model OrderStatusEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  userId    String?
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  provider    String // "mock", "manual", "flutterwave", ...
+  method      PaymentMethod
+  amountUgx   Int
+  status      PaymentStatus @default(PENDING)
+  providerRef String?       @unique
+  failureReason String?
+  raw         Json?
+  verifiedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model Notification {
+  id          String              @id @default(cuid())
+  orderId     String?
+  channel     NotificationChannel
+  template    String
+  recipient   String
+  body        String
+  status      NotificationStatus  @default(QUEUED)
+  provider    String?
+  providerRef String?
+  error       String?
+  sentAt      DateTime?
+  createdAt   DateTime            @default(now())
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model Communication {
+  id         String   @id @default(cuid())
+  customerId String?
+  orderId    String?
+  channel    String // whatsapp | call | sms | in_person
+  summary    String
+  userId     String?
+  createdAt  DateTime @default(now())
+
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  order    Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
+  @@index([orderId])
+}
+
+// ───────────────────────────── Quiz, waitlist, resellers ─────────────────────────────
+
+model QuizResponse {
+  id                   String       @id @default(cuid())
+  occasion             QuizOccasion
+  family               ScentFamily
+  strength             Strength
+  budget               QuizBudget
+  recommendedProductId String?
+  recommendedVariantId String?
+  createdAt            DateTime     @default(now())
+
+  recommendedProduct Product? @relation(fields: [recommendedProductId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+model WaitlistEntry {
+  id              String   @id @default(cuid())
+  name            String?
+  phone           String?  @unique
+  email           String?  @unique
+  interest        String?
+  marketingOptIn  Boolean  @default(false)
+  source          String?
+  createdAt       DateTime @default(now())
+}
+
+model ResellerApplication {
+  id           String            @id @default(cuid())
+  name         String
+  businessName String?
+  phone        String
+  email        String?
+  location     String
+  monthlyUnits String?
+  message      String?
+  status       ApplicationStatus @default(PENDING)
+  reviewNote   String?
+  reviewedAt   DateTime?
+  createdAt    DateTime          @default(now())
+
+  account WholesaleAccount?
+
+  @@index([status])
+}
+
+model WholesaleAccount {
+  id             String   @id @default(cuid())
+  applicationId  String?  @unique
+  name           String
+  phone          String   @unique
+  accessCodeHash String
+  isActive       Boolean  @default(true)
+  sessionVersion Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  application ResellerApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  bulkOrders  BulkOrderRequest[]
+}
+
+model BulkOrderRequest {
+  id        String          @id @default(cuid())
+  accountId String
+  items     Json // [{variantId, productName, label, quantity, wholesalePriceUgx}]
+  notes     String?
+  status    BulkOrderStatus @default(NEW)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  account WholesaleAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Settings, content, integrations ─────────────────────────────
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model ContentPage {
+  slug          String   @id // promise | delivery | faq | about | resellers
+  title         String
+  body          String // light markdown: "## heading", "- list", paragraphs
+  isPlaceholder Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+}
+
+model IntegrationState {
+  provider      String            @id // "yoplug", "payments", "sms", "whatsapp"
+  status        IntegrationStatus @default(NOT_CONFIGURED)
+  lastAttemptAt DateTime?
+  lastSuccessAt DateTime?
+  message       String?
+  updatedAt     DateTime          @updatedAt
+}
+
+model IntegrationLog {
+  id        String   @id @default(cuid())
+  provider  String
+  action    String
+  success   Boolean
+  message   String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([provider, createdAt])
+}
