@@ -15,6 +15,25 @@ function sniff(buf: Buffer): 'jpeg' | 'png' | 'webp' | null {
 
 export type StoredImage = { url: string; width: number; height: number }
 
+/** Strips whitespace and surrounding quotes that often come along when keys are pasted into a dashboard. */
+const clean = (v: string | undefined) => (v ?? '').trim().replace(/^(['"])(.*)\1$/, '$2').trim()
+
+/**
+ * Cloudinary credentials from CLOUDINARY_CLOUD_NAME / _API_KEY / _API_SECRET, or from Cloudinary's
+ * all-in-one CLOUDINARY_URL (cloudinary://key:secret@cloud) — also accepted if pasted into the cloud-name field.
+ * CLOUDINARY_SIGNATURE_ALGORITHM=sha256 for accounts set to SHA-256 signatures (default sha1).
+ */
+export function cloudinaryConfig(): { cloud: string; key: string; secret: string; algorithm: 'sha1' | 'sha256' } | null {
+  const url = [clean(process.env.CLOUDINARY_URL), clean(process.env.CLOUDINARY_CLOUD_NAME)].find((v) => v.startsWith('cloudinary://'))
+  const m = url?.match(/^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/)
+  const cloud = m ? m[3] : clean(process.env.CLOUDINARY_CLOUD_NAME)
+  const key = m ? m[1] : clean(process.env.CLOUDINARY_API_KEY)
+  const secret = m ? m[2] : clean(process.env.CLOUDINARY_API_SECRET)
+  if (!cloud || !key || !secret) return null
+  const algorithm = clean(process.env.CLOUDINARY_SIGNATURE_ALGORITHM).toLowerCase() === 'sha256' ? 'sha256' : 'sha1'
+  return { cloud, key, secret, algorithm }
+}
+
 /**
  * Validates, re-encodes (strips metadata, max 1600 px, WebP) and stores a product photo.
  * Uses Cloudinary when configured; otherwise local disk (development only).
@@ -38,14 +57,13 @@ export async function storeProductImage(file: File): Promise<StoredImage> {
   }
 
   const id = crypto.randomBytes(12).toString('hex')
-  const cloud = process.env.CLOUDINARY_CLOUD_NAME
-  const key = process.env.CLOUDINARY_API_KEY
-  const secret = process.env.CLOUDINARY_API_SECRET
-  if (cloud && key && secret) {
+  const creds = cloudinaryConfig()
+  if (creds) {
+    const { cloud, key, secret, algorithm } = creds
     const timestamp = Math.floor(Date.now() / 1000)
     const folder = 'gloria-harpa/products'
     const toSign = `folder=${folder}&public_id=${id}&timestamp=${timestamp}`
-    const signature = crypto.createHash('sha1').update(toSign + secret).digest('hex')
+    const signature = crypto.createHash(algorithm).update(toSign + secret).digest('hex')
     const form = new FormData()
     form.append('file', new Blob([new Uint8Array(out.data)], { type: 'image/webp' }))
     form.append('api_key', key)
@@ -54,7 +72,19 @@ export async function storeProductImage(file: File): Promise<StoredImage> {
     form.append('public_id', id)
     form.append('signature', signature)
     const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, { method: 'POST', body: form })
-    if (!res.ok) throw new AppError('UPLOAD_FAILED', 'Image upload failed. Please try again.', 502)
+    if (!res.ok) {
+      // Cloudinary explains the problem (bad key, wrong cloud name, invalid signature…); its message never contains the secret.
+      const reason = await res
+        .json()
+        .then((j: { error?: { message?: string } }) => j?.error?.message)
+        .catch(() => undefined)
+      console.error(`[storage] Cloudinary upload failed: HTTP ${res.status}${reason ? ` — ${reason}` : ''} (cloud "${cloud}")`)
+      throw new AppError(
+        'UPLOAD_FAILED',
+        `Image upload failed${reason ? `: Cloudinary says "${reason.slice(0, 200)}"` : ` (Cloudinary HTTP ${res.status})`}. Check the Cloudinary keys in Vercel.`,
+        502,
+      )
+    }
     const json = (await res.json()) as { secure_url: string }
     return { url: json.secure_url, width: out.info.width, height: out.info.height }
   }

@@ -115,6 +115,61 @@ describe('product photo uploads', () => {
       expect((await sharp(Buffer.from(await sent.arrayBuffer())).metadata()).format).toBe('webp')
     })
 
+    it("passes on Cloudinary's reason so the owner knows what to fix", async () => {
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { message: 'Invalid Signature abc. String to sign - folder=x' } }), { status: 401 })))
+      const p = storeProductImage(file(await png(100, 100), 'a.png', 'image/png'))
+      await expect(p).rejects.toMatchObject({ code: 'UPLOAD_FAILED', status: 502 })
+      await expect(p).rejects.toThrow(/Cloudinary says "Invalid Signature/)
+      expect(err.mock.calls[0][0]).not.toContain('shh-secret')
+    })
+
+    it('ignores spaces and quotes pasted around the keys', async () => {
+      vi.stubEnv('CLOUDINARY_CLOUD_NAME', '  "demo-cloud" ')
+      vi.stubEnv('CLOUDINARY_API_KEY', ' key123\n')
+      vi.stubEnv('CLOUDINARY_API_SECRET', "'shh-secret' ")
+      const fetchMock = vi.fn(async (_u: string, _i: RequestInit) => new Response(JSON.stringify({ secure_url: 'https://res.cloudinary.com/x.webp' }), { status: 200 }))
+      vi.stubGlobal('fetch', fetchMock)
+      await storeProductImage(file(await png(100, 100), 'a.png', 'image/png'))
+      const [url, init] = fetchMock.mock.calls[0]
+      expect(url).toBe('https://api.cloudinary.com/v1_1/demo-cloud/image/upload')
+      const form = init.body as FormData
+      expect(form.get('api_key')).toBe('key123')
+      const toSign = `folder=${form.get('folder')}&public_id=${form.get('public_id')}&timestamp=${form.get('timestamp')}`
+      expect(form.get('signature')).toBe(crypto.createHash('sha1').update(toSign + 'shh-secret').digest('hex'))
+    })
+  })
+
+  describe('Cloudinary settings', () => {
+    it('reads the all-in-one CLOUDINARY_URL, even if pasted into the cloud name field', async () => {
+      const { cloudinaryConfig } = await import('@/lib/storage')
+      vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'cloudinary://111:sek@my-cloud')
+      vi.stubEnv('CLOUDINARY_API_KEY', '')
+      vi.stubEnv('CLOUDINARY_API_SECRET', '')
+      expect(cloudinaryConfig()).toEqual({ cloud: 'my-cloud', key: '111', secret: 'sek', algorithm: 'sha1' })
+    })
+    it('supports SHA-256 signatures when asked', async () => {
+      const { cloudinaryConfig } = await import('@/lib/storage')
+      vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'c')
+      vi.stubEnv('CLOUDINARY_API_KEY', 'k')
+      vi.stubEnv('CLOUDINARY_API_SECRET', 's')
+      vi.stubEnv('CLOUDINARY_SIGNATURE_ALGORITHM', 'SHA256')
+      expect(cloudinaryConfig()?.algorithm).toBe('sha256')
+    })
+    it('is off when any key is missing', async () => {
+      const { cloudinaryConfig } = await import('@/lib/storage')
+      expect(cloudinaryConfig()).toBeNull()
+    })
+  })
+
+  describe('with Cloudinary configured (failures)', () => {
+    beforeEach(() => {
+      vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo-cloud')
+      vi.stubEnv('CLOUDINARY_API_KEY', 'key123')
+      vi.stubEnv('CLOUDINARY_API_SECRET', 'shh-secret')
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
     it('reports a failed upload instead of saving a broken photo', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 401 })))
       await expect(storeProductImage(file(await png(100, 100), 'a.png', 'image/png'))).rejects.toMatchObject({
