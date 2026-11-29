@@ -15,6 +15,7 @@ const collectionStyle: Record<string, string> = {
   signature: 'bg-mocha text-cream border-mocha on-dark',
   classic: 'bg-blush text-mocha border-blush',
   'mini-travel': 'bg-paper text-mocha border-line',
+  'glow-skincare': 'bg-[#EFE3D6] text-mocha border-[#EFE3D6]',
 }
 
 export default async function HomePage() {
@@ -63,7 +64,7 @@ export default async function HomePage() {
         {/* 3 · Collections with starting prices */}
         <section aria-labelledby="collections-title">
           <SectionHeading id="collections-title" title="Shop by collection" />
-          <ul className="grid gap-3 md:grid-cols-3">
+          <ul className={`grid gap-3 ${collections.length === 4 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'}`}>
             {collections.map((c) => (
               <li key={c.slug}>
                 <Link

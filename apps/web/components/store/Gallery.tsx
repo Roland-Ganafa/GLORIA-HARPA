@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { IconPlay } from '../ui/icons'
 import { Badge } from '../ui/primitives'
 import { BottleArt } from './BottleArt'
+import { MonogramArt } from './MonogramArt'
 
 type Img = { url: string; alt: string; isPlaceholder: boolean }
 
@@ -14,8 +15,10 @@ export function Gallery({
   images,
   video,
   badge,
+  scent = true,
 }: {
   name: string
+  scent?: boolean
   images: Img[]
   video: { url: string; captionsUrl: string | null; posterUrl: string | null } | null
   badge: string | null
@@ -64,7 +67,7 @@ export function Gallery({
             )}
             {s.type === 'art' && (
               <div className="flex flex-col items-center gap-3">
-                <BottleArt label={name} size="lg" tilt />
+                {scent ? <BottleArt label={name} size="lg" tilt /> : <MonogramArt label={name} size="lg" />}
                 <span className="rounded-full bg-paper/80 px-3 py-1 text-[12px] font-medium text-mocha">
                   Illustration · product photos coming soon
                 </span>

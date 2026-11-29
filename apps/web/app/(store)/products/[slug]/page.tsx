@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { db } from '@/lib/db'
-import { getStoreProduct, isPurchasable, stockText } from '@/lib/catalog'
+import { getStoreProduct, isPurchasable, isScentProduct, stockText } from '@/lib/catalog'
 import { ugx } from '@/lib/format'
 import { familyLabel, strengthLabel, strengthLevel } from '@/lib/labels'
 import { getWhatsAppNumber } from '@/lib/settings'
@@ -59,6 +59,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
   ].filter(Boolean)
 
   const level = product.strength ? strengthLevel[product.strength] : 0
+  const scent = isScentProduct(product)
 
   return (
     <div className="pb-6 md:pb-10">
@@ -73,6 +74,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
             name={product.name}
             images={product.images}
             badge={product.badge}
+            scent={scent}
             video={product.videoUrl ? { url: product.videoUrl, captionsUrl: product.videoCaptionsUrl, posterUrl: product.videoPosterUrl } : null}
           />
         </div>
@@ -103,7 +105,16 @@ export default async function ProductPage({ params }: { params: { slug: string }
               whatsappNumber={wa}
               comingSoon={comingSoon}
             >
+              {/* About it — non-fragrance products (e.g. Glow Skincare) */}
+              {!scent && product.description && (
+                <section aria-labelledby="about-title" className="mt-6 rounded-card bg-softblush p-5">
+                  <h2 id="about-title" className="text-[24px]">About it</h2>
+                  <p className="mt-2 whitespace-pre-line text-[15px]">{product.description}</p>
+                </section>
+              )}
+
               {/* How it smells */}
+              {scent && (
               <section aria-labelledby="smell-title" className="mt-6 rounded-card bg-softblush p-5">
                 <h2 id="smell-title" className="text-[24px]">How it smells</h2>
                 <dl className="mt-3 divide-y divide-line/70 text-[15px]">
@@ -139,6 +150,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
                   </p>
                 )}
               </section>
+              )}
 
               {/* Delivery, payment, packaging */}
               <section aria-label="Delivery, payment and packaging" className="card mt-4 space-y-3 p-5 text-[15px]">
@@ -159,13 +171,21 @@ export default async function ProductPage({ params }: { params: { slug: string }
                 <p className="flex gap-3">
                   <IconShield className="mt-0.5 shrink-0" size={20} />
                   <span>
-                    <strong>Sealed and packed</strong> in the Gloria Harpa gift box with ribbon.
+                    {scent ? (
+                      <>
+                        <strong>Sealed and packed</strong> in the Gloria Harpa gift box with ribbon.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Sealed and packed</strong> with care.
+                      </>
+                    )}
                   </span>
                 </p>
               </section>
 
               {/* Make it a set */}
-              {giftBox && (
+              {scent && giftBox && (
                 <section aria-labelledby="set-title" className="mt-6">
                   <h2 id="set-title" className="text-[24px]">Make it a set</h2>
                   <Link href="/gifts" className="on-dark mt-3 flex items-center gap-4 rounded-card bg-mocha p-4 text-cream">

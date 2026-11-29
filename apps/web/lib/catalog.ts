@@ -38,6 +38,14 @@ export function isPurchasable(
   return product.status === 'LIVE' && variant.isActive && variant.priceUgx !== null && variant.stockQty > 0
 }
 
+/**
+ * Fragrances have a bottle, mini, gift box or body mist size. Products whose sizes are all OTHER
+ * (e.g. the Glow Skincare range) are not scents: no "How it smells", no quiz, no bottle illustration.
+ */
+export function isScentProduct(p: { variants: { kind: VariantKind }[] }): boolean {
+  return p.variants.some((v) => v.kind !== 'OTHER')
+}
+
 /** The price shown on a scent card: the full bottle if there is one, else the lowest priced size. */
 export function cardVariant<V extends { kind: VariantKind; priceUgx: number | null }>(variants: V[]): V | null {
   const full = variants.find((v) => v.kind === 'FULL' && v.priceUgx !== null)

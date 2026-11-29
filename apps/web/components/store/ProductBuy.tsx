@@ -54,8 +54,11 @@ export function ProductBuy({
   const v = variants.find((x) => x.id === selectedId) ?? variants[0]
   if (!v) return <>{children}</>
 
+  // Non-fragrance sizes (e.g. "100 g", "250 ml") already carry the size in their label.
   const sizeHint = (x: BuyVariant) =>
-    x.kind === 'MINI' ? 'Pocket size' : x.sizeMl && x.sizeConfirmed ? `${x.sizeMl} ml` : 'Size to confirm'
+    x.kind === 'OTHER'
+      ? x.sizeConfirmed ? '' : 'Size to confirm'
+      : x.kind === 'MINI' ? 'Pocket size' : x.sizeMl && x.sizeConfirmed ? `${x.sizeMl} ml` : 'Size to confirm'
 
   const addToBag = () => {
     if (!v.purchasable || v.priceUgx === null) return

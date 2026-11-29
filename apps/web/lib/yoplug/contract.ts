@@ -81,7 +81,7 @@ export function yoPlugIssues(p: SourceProduct): string[] {
   if (!active.length) issues.push('No active sizes')
   if (active.some((v) => v.priceUgx === null)) issues.push('A size has no price')
   if (active.some((v) => v.priceUgx !== null && !v.priceConfirmed)) issues.push('Price not confirmed')
-  if (!p.scentFamily && !p.scentFamilyLabel && active.some((v) => v.kind !== 'GIFT_BOX')) issues.push('No scent family')
+  if (!p.scentFamily && !p.scentFamilyLabel && active.some((v) => v.kind !== 'GIFT_BOX' && v.kind !== 'OTHER')) issues.push('No scent family')
   if (!p.images.some((i) => !i.isPlaceholder)) issues.push('No real product photo')
   if (!p.vibeTags.length) issues.push('No vibe tags')
   if (!p.occasionTags.length) issues.push('No occasion tags')

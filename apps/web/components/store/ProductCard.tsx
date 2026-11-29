@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ugx, ugxSpoken } from '@/lib/format'
-import { cardVariant, type StoreProduct } from '@/lib/catalog'
+import { cardVariant, isScentProduct, type StoreProduct } from '@/lib/catalog'
 import { Badge } from '../ui/primitives'
 import { ProductVisual, toneFor } from './ProductVisual'
 
@@ -15,7 +15,7 @@ export function ProductCard({ product, index, priority = false }: { product: Sto
       aria-label={`${product.name}, ${product.collection.name} collection${v ? `, from ${ugxSpoken(v.priceUgx)}` : ''}${comingSoon ? ', coming soon' : ''}${soldOut ? ', sold out' : ''}`}
     >
       <div className="relative aspect-[4/5] overflow-hidden rounded-card border border-line/60 transition-shadow group-hover:shadow-soft">
-        <ProductVisual name={product.name} image={product.images[0]} tone={toneFor(index)} priority={priority} />
+        <ProductVisual name={product.name} image={product.images[0]} tone={toneFor(index)} priority={priority} scent={isScentProduct(product)} />
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
           {product.badge && <Badge tone={index % 4 === 0 ? 'blush' : 'dark'}>{product.badge}</Badge>}
           {comingSoon && <Badge tone="outline">Coming soon</Badge>}

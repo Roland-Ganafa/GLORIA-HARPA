@@ -3,7 +3,7 @@ import { computeTotals, parseUgx, unitCost, variantMargin } from '@/lib/pricing'
 import { displayPhone, normalizeUgPhone } from '@/lib/phone'
 import { matchQuiz, type QuizCandidate } from '@/lib/quiz'
 import { waLink, waMessages, waOrderMessage } from '@/lib/whatsapp'
-import { cardVariant, isPurchasable, matchesVibe, stockText } from '@/lib/catalog'
+import { cardVariant, isPurchasable, isScentProduct, matchesVibe, stockText } from '@/lib/catalog'
 import { can } from '@/lib/auth/permissions'
 import { buildYoPlugProduct, yoPlugIssues } from '@/lib/yoplug/contract'
 import { formatReference } from '@/lib/orders/create'
@@ -223,6 +223,22 @@ describe('Yo Plug contract', () => {
   it('lists what needs attention', () => {
     expect(yoPlugIssues(p)).toEqual([])
     expect(yoPlugIssues({ ...p, images: [], variants: [{ ...p.variants[0], priceConfirmed: false }] })).toEqual(['Price not confirmed', 'No real product photo'])
+  })
+  it('does not ask skincare for a scent family', () => {
+    const soap = { ...p, scentFamily: null, scentFamilyLabel: null, variants: [{ ...p.variants[0], kind: 'OTHER' as const, label: '100 g' }] }
+    expect(yoPlugIssues(soap)).toEqual([])
+    expect(yoPlugIssues({ ...soap, variants: [{ ...p.variants[1] }] })).toEqual(['No scent family'])
+  })
+})
+
+describe('scents vs other products', () => {
+  it('treats anything with a bottle, mini, gift box or mist as a scent', () => {
+    expect(isScentProduct({ variants: [{ kind: 'FULL' }] })).toBe(true)
+    expect(isScentProduct({ variants: [{ kind: 'OTHER' }, { kind: 'BODY_MIST' }] })).toBe(true)
+    expect(isScentProduct({ variants: [{ kind: 'GIFT_BOX' }] })).toBe(true)
+  })
+  it('treats skincare (only OTHER sizes) as not a scent', () => {
+    expect(isScentProduct({ variants: [{ kind: 'OTHER' }] })).toBe(false)
   })
 })
 

@@ -29,7 +29,7 @@ export default async function CollectionPage({ params }: { params: { collection:
   return (
     <div className="container-shop pt-6">
       <Link href="/shop" className="inline-flex h-11 items-center text-sm font-semibold underline underline-offset-4">
-        All scents
+        Shop all
       </Link>
       {collection.eyebrow && <Eyebrow className="mt-2">{collection.eyebrow}</Eyebrow>}
       <h1 className="mt-1 text-[40px]">{collection.name}</h1>

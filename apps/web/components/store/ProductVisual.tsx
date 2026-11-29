@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { BottleArt } from './BottleArt'
+import { MonogramArt } from './MonogramArt'
 
 export const VISUAL_TONES = ['bg-mocha', 'bg-blush', 'bg-softblush', 'bg-[#EFE3D6]'] as const
 
@@ -15,8 +16,11 @@ export function ProductVisual({
   size = 'md',
   priority = false,
   sizes = '(min-width: 768px) 25vw, 50vw',
+  scent = true,
 }: {
   name: string
+  /** false for non-fragrance products: shows the monogram placeholder instead of a bottle */
+  scent?: boolean
   image?: { url: string; alt: string; isPlaceholder: boolean } | null
   tone: string
   size?: 'sm' | 'md' | 'lg'
@@ -32,7 +36,7 @@ export function ProductVisual({
   }
   return (
     <div className={`flex h-full w-full items-center justify-center ${tone}`}>
-      <BottleArt label={name} tone={tone === 'bg-mocha' ? 'light' : 'light'} size={size} tilt />
+      {scent ? <BottleArt label={name} tone="light" size={size} tilt /> : <MonogramArt label={name} size={size} />}
     </div>
   )
 }
