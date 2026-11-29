@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { computeTotals, parseUgx, unitCost, variantMargin } from '@/lib/pricing'
 import { displayPhone, normalizeUgPhone } from '@/lib/phone'
 import { matchQuiz, type QuizCandidate } from '@/lib/quiz'
@@ -223,5 +223,21 @@ describe('Yo Plug contract', () => {
   it('lists what needs attention', () => {
     expect(yoPlugIssues(p)).toEqual([])
     expect(yoPlugIssues({ ...p, images: [], variants: [{ ...p.variants[0], priceConfirmed: false }] })).toEqual(['Price not confirmed', 'No real product photo'])
+  })
+})
+
+describe('site URL', () => {
+  it('uses APP_URL without a trailing slash', async () => {
+    const { appUrl } = await import('@/lib/site')
+    vi.stubEnv('APP_URL', 'https://gloriaharpa.store/')
+    expect(appUrl()).toBe('https://gloriaharpa.store')
+    vi.unstubAllEnvs()
+  })
+  it('never sends customers to localhost in production', async () => {
+    const { appUrl } = await import('@/lib/site')
+    vi.stubEnv('APP_URL', '')
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(appUrl()).toBe('https://gloriaharpa.store')
+    vi.unstubAllEnvs()
   })
 })

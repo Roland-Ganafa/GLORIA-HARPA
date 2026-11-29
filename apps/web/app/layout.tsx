@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
+import { appUrl } from '@/lib/site'
 import './globals.css'
 
 // Self-hosted (SIL Open Font License, see app/fonts) — no third-party font requests, works offline in the PWA.
@@ -26,7 +27,7 @@ const sans = localFont({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || 'https://gloriaharpa.store'),
+  metadataBase: new URL(appUrl()),
   title: { default: 'Gloria Harpa — Smell like a million. Pay smart.', template: '%s · Gloria Harpa' },
   description: 'Premium-feeling scents for every budget, delivered across Kampala. Pay with MTN MoMo, Airtel Money or cash on delivery.',
   applicationName: 'Gloria Harpa',

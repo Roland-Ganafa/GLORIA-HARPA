@@ -43,6 +43,4 @@ export async function getWhatsAppNumber(): Promise<string | null> {
   return digits.length >= 10 ? digits : null
 }
 
-export function appUrl(): string {
-  return (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')
-}
+export { appUrl } from './site'
